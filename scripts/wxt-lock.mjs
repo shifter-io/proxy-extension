@@ -12,14 +12,20 @@
 // The lock is a folder made with an atomic mkdir, holding the owner's pid.
 // A lock whose owner is no longer alive is taken over. Waiting past the
 // limit throws: nothing ever builds unlocked.
+//
+// BUILD_LOCK_DIR, when set and not empty, names another lock folder. Only the
+// lock's own tests set it, so they never touch the checkout's real lock.
+// (Not a WXT_ name: WXT passes WXT_* variables into the extension build.)
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { constants } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-export const LOCK_DIR = join(ROOT, 'node_modules', '.cache', 'wxt-build.lock');
+export const LOCK_DIR = process.env.BUILD_LOCK_DIR
+  ? resolvePath(process.env.BUILD_LOCK_DIR)
+  : join(ROOT, 'node_modules', '.cache', 'wxt-build.lock');
 const POLL_MS = 100;
 const WAIT_LIMIT_MS = 5 * 60_000;
 
